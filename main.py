@@ -13,7 +13,7 @@ ctk.set_appearance_mode("dark")
 class App(ctk.CTk):
     def __init__(self):
         super().__init__()
-        self.title("Shopping List")
+        self.title("Inventory Manager")
         self.geometry("1500x700")
         self.resizable(True, True)
         self.after(0, lambda: self.state("zoomed"))
@@ -38,7 +38,7 @@ class App(ctk.CTk):
         self.nav_bar = ctk.CTkFrame(self, fg_color="transparent", corner_radius=0)
         self.nav_bar.grid(row= 0, column =2, columnspan=2,  sticky ="nsew", padx=20, pady =(20, 0))
 
-        self.home_btn = ctk.CTkButton(self.nav_bar, text = "Home",
+        self.home_btn = ctk.CTkButton(self.nav_bar, text = "Inventory",
                                        font=("arial", 15, "bold"), corner_radius= 8,
                                        fg_color="#3B82F6", hover_color= "#2563EB",
                                        command= lambda: self.toggle_lists_panel("main"))
