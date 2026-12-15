@@ -35,7 +35,7 @@ class App(ctk.CTk):
         self.sidebar_frame.grid(column =0, rowspan=2, sticky ="nsew", padx=(20,0), pady=20)
 
         #navigation bar
-        self.nav_bar = ctk.CTkFrame(self, fg_color="transparent", corner_radius=0)
+        self.nav_bar = ctk.CTkFrame(self, fg_color="#1e1e1e", corner_radius=8)
         self.nav_bar.grid(row= 0, column =2, columnspan=2,  sticky ="nsew", padx=20, pady =(20, 0))
 
         self.home_btn = ctk.CTkButton(self.nav_bar, text = "Inventory",
@@ -45,25 +45,25 @@ class App(ctk.CTk):
         self.home_btn.pack(side="left", pady = 10, padx = 10, ipadx = 10, ipady =5)
 
         self.quick_update_btn = ctk.CTkButton(self.nav_bar, text = "Quick Update",
-                                       font=("arial", 15, "bold"), corner_radius= 8,
+                                       font=("Segoe UI", 15, "bold"), corner_radius= 8,
                                        fg_color="#3B82F6", hover_color= "#2563EB",
                                          command=lambda: self.toggle_lists_panel("quick_update"))
         self.quick_update_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)        
 
         self.export_btn = ctk.CTkButton(self.nav_bar, text = "Export List",
-                                       font=("arial", 15, "bold"), corner_radius= 8,
+                                       font=("Segoe UI", 15, "bold"), corner_radius= 8,
                                        fg_color="#3B82F6", hover_color= "#2563EB",
                                          command=lambda: self.toggle_lists_panel("export"))
         self.export_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
 
         self.discrepancies_btn = ctk.CTkButton(self.nav_bar, text = "Discrepancies",
-                                       font=("arial", 15, "bold"), corner_radius= 8,
+                                       font=("Segoe UI", 15, "bold"), corner_radius= 8,
                                        fg_color="#3B82F6", hover_color= "#2563EB",
                                          command= lambda: self.toggle_lists_panel("discrepancies"))
         self.discrepancies_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
 
         self.history_btn = ctk.CTkButton(self.nav_bar, text = "Item History",
-                                       font=("arial", 15, "bold"), corner_radius= 8,
+                                       font=("Segoe UI", 15, "bold"), corner_radius= 8,
                                        fg_color="#3B82F6", hover_color= "#2563EB",
                                          command= lambda: self.toggle_lists_panel("history"))
         self.history_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
