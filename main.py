@@ -1,4 +1,5 @@
 import customtkinter as ctk
+from PIL import Image as PILImage
 from sidebar import CategorySidebar
 from list import ShoppingListPanel
 from tkinter import *
@@ -30,12 +31,21 @@ class App(ctk.CTk):
 
         self.showing_main = "main"
 
+        #NOTE: an alias was used for Image 'PILIMAGE' because of the wildcard import
+        #      where I imported tkinter *
+        self.bg_image = ctk.CTkImage(PILImage.open("inven.jpg"))
+
+        self.bg_lbl = ctk.CTkLabel(self, image= self.bg_image, text = "")
+        self.bg_lbl.place(x=0, y=0, relwidth =1, relheight=1)
+        self.bg_lbl.lower()
+        self.bind("<Configure>", self.resize_background)
+
         #side_bar Frame
         self.sidebar_frame = CategorySidebar(self)
         self.sidebar_frame.grid(column =0, rowspan=2, sticky ="nsew", padx=(20,0), pady=20)
 
         #navigation bar
-        self.nav_bar = ctk.CTkFrame(self, fg_color="transparent", corner_radius=0)
+        self.nav_bar = ctk.CTkFrame(self, fg_color="#1e1e1e", corner_radius=8, bg_color="#090D16")
         self.nav_bar.grid(row= 0, column =2, columnspan=2,  sticky ="nsew", padx=20, pady =(20, 0))
 
         self.home_btn = ctk.CTkButton(self.nav_bar, text = "Inventory",
@@ -45,25 +55,25 @@ class App(ctk.CTk):
         self.home_btn.pack(side="left", pady = 10, padx = 10, ipadx = 10, ipady =5)
 
         self.quick_update_btn = ctk.CTkButton(self.nav_bar, text = "Quick Update",
-                                       font=("arial", 15, "bold"), corner_radius= 8,
+                                       font=("Segoe UI", 15, "bold"), corner_radius= 8,
                                        fg_color="#3B82F6", hover_color= "#2563EB",
                                          command=lambda: self.toggle_lists_panel("quick_update"))
         self.quick_update_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)        
 
         self.export_btn = ctk.CTkButton(self.nav_bar, text = "Export List",
-                                       font=("arial", 15, "bold"), corner_radius= 8,
+                                       font=("Segoe UI", 15, "bold"), corner_radius= 8,
                                        fg_color="#3B82F6", hover_color= "#2563EB",
                                          command=lambda: self.toggle_lists_panel("export"))
         self.export_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
 
         self.discrepancies_btn = ctk.CTkButton(self.nav_bar, text = "Discrepancies",
-                                       font=("arial", 15, "bold"), corner_radius= 8,
+                                       font=("Segoe UI", 15, "bold"), corner_radius= 8,
                                        fg_color="#3B82F6", hover_color= "#2563EB",
                                          command= lambda: self.toggle_lists_panel("discrepancies"))
         self.discrepancies_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
 
         self.history_btn = ctk.CTkButton(self.nav_bar, text = "Item History",
-                                       font=("arial", 15, "bold"), corner_radius= 8,
+                                       font=("Segoe UI", 15, "bold"), corner_radius= 8,
                                        fg_color="#3B82F6", hover_color= "#2563EB",
                                          command= lambda: self.toggle_lists_panel("history"))
         self.history_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
@@ -76,6 +86,10 @@ class App(ctk.CTk):
         self.export_frame = ExportPanel(self)
         self.quick_update_frame = quick_update_panel(self)
         self.discrepancies_frame = discrepancies_panel(self)
+
+    def resize_background(self, event):
+        if event.widget == self:
+            self.bg_image.configure(size=(event.width, event.height))
 
     def toggle_lists_panel(self, target):
         self.history_frame.refresh_hist()
@@ -128,7 +142,6 @@ class App(ctk.CTk):
         elif self.showing_main == "quick_update":
             self.quick_update_frame.filter_by_category(category_name)
         else:
-            self.list_frame.refresh_list(category_name)
-
+            self.list_frame.refresh_list(category_name) 
 app = App()
 app.mainloop()

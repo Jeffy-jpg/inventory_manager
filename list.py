@@ -51,7 +51,8 @@ def notify_stock_changes(prev_status: str | None, item: dict):
 
 class ShoppingListPanel (ctk.CTkFrame):
     def __init__(self,master):
-        super().__init__(master, width = 690, height= 400, corner_radius=8, fg_color="#1e1e1e")
+        super().__init__(master, width = 690, height= 400,
+                          corner_radius=8, fg_color="#1e1e1e", bg_color="#090D16")
         self.pack_propagate(False)
 
         inventory_db.init_db()
@@ -100,12 +101,19 @@ class ShoppingListPanel (ctk.CTkFrame):
             self.open_add_btn.pack(side="right", padx=10)  # Show Add Item button
             items = inventory_db.get_items_by_category(category_name)
 
+        status_colours = { 
+            "In Stock":"#10B981",
+            "Low Stock": "#F59E0B",
+            "Out Of Stock": "#EF4444"}
+        
         for item in items:
             item_name = item["name"]
             qty = item["quantity"]
-            price = item["price"]
+            price = float(item["price"] or 0.0)
+            total_cost = qty * price
+            status = get_stock_status(item)
 
-            item_row = ctk.CTkFrame(self.scroll_frame, fg_color="#4a4a4a")
+            item_row = ctk.CTkFrame(self.scroll_frame, fg_color="#4a4a4a", corner_radius= 8)
             item_row.pack(pady=10, padx=5, fill="x")
             self.row_frames.append(item_row)
 
@@ -120,19 +128,36 @@ class ShoppingListPanel (ctk.CTkFrame):
 
 
             total_cost = qty * price
-            info_text = f"Current Stock:{qty} || UnitPrice: {price}" 
+            stock_info = f"Current Stock: {qty} || Status: " 
+            price_info = f"Unit Price: {price} || Total Cost: {total_cost}"
 
 
-            edit_btn = ctk.CTkButton(item_row, text ="✎", width=28, height=28,
+            edit_btn = ctk.CTkButton(item_row, text ="✎", width=40, height=40, corner_radius= 10,
                                      fg_color="#3B82F6", hover_color="#2563EB",
-                                     font=("Segoe UI", 12),
+                                     font=("Segoe UI", 20),
                                      command=lambda  it=item: self.open_edit_popup(it))
             edit_btn.pack(side="right", padx=(10), pady=10)
 
-            info_label = ctk.CTkLabel(item_row, text = info_text,
-                                      font=("Segoe UI", 12, "italic"),
-                                      text_color="white")
-            info_label.pack(side="right", padx=10, pady=10)
+            #Frame for the info labels
+            info_frame = ctk.CTkFrame(item_row, fg_color= "transparent")
+            info_frame.pack(side="right", padx=10, pady=10)
+
+            #Frame to seperate the info labels top and bottom
+            top_frame = ctk.CTkFrame(info_frame, fg_color="transparent")
+            top_frame.pack(side = "top", anchor="w", fill = "x")
+            bottom_frame = ctk.CTkFrame(info_frame, fg_color="transparent")
+            bottom_frame.pack(side="bottom", anchor="w", fill = "x")
+
+            #labels with the information
+            stock_label = ctk.CTkLabel(top_frame, text= stock_info,
+                                        justify = "left", font=("Segoe UI", 15))
+            stock_label.pack(side="left")
+            stock_label2 = ctk.CTkLabel(top_frame, text=status, text_color=status_colours[status],
+                                          justify = "left", font=("Segoe UI", 15, "bold"))
+            stock_label2.pack(side="left")
+            qty_cost_label = ctk.CTkLabel(bottom_frame, text=price_info,
+                                           justify = "left", font=("Segoe UI", 15))
+            qty_cost_label.pack()
 
     def open_add_popup(self):
         AddItemModal(self)
