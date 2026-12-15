@@ -100,12 +100,19 @@ class ShoppingListPanel (ctk.CTkFrame):
             self.open_add_btn.pack(side="right", padx=10)  # Show Add Item button
             items = inventory_db.get_items_by_category(category_name)
 
+        status_colours = { 
+            "In Stock":"#10B981",
+            "Low Stock": "#F59E0B",
+            "Out Of Stock": "#EF4444"}
+        
         for item in items:
             item_name = item["name"]
             qty = item["quantity"]
-            price = item["price"]
+            price = float(item["price"] or 0.0)
+            total_cost = qty * price
+            status = get_stock_status(item)
 
-            item_row = ctk.CTkFrame(self.scroll_frame, fg_color="#4a4a4a")
+            item_row = ctk.CTkFrame(self.scroll_frame, fg_color="#4a4a4a", corner_radius= 8)
             item_row.pack(pady=10, padx=5, fill="x")
             self.row_frames.append(item_row)
 
@@ -120,7 +127,8 @@ class ShoppingListPanel (ctk.CTkFrame):
 
 
             total_cost = qty * price
-            info_text = f"Current Stock:{qty} || UnitPrice: {price}" 
+            stock_info = f"Current Stock:{qty} || Status: {status}" 
+            price_info = f"Unit Price: {price} || Total Cost: {total_cost}"
 
 
             edit_btn = ctk.CTkButton(item_row, text ="✎", width=28, height=28,
@@ -129,10 +137,18 @@ class ShoppingListPanel (ctk.CTkFrame):
                                      command=lambda  it=item: self.open_edit_popup(it))
             edit_btn.pack(side="right", padx=(10), pady=10)
 
-            info_label = ctk.CTkLabel(item_row, text = info_text,
-                                      font=("Segoe UI", 12, "italic"),
-                                      text_color="white")
-            info_label.pack(side="right", padx=10, pady=10)
+            info_frame = ctk.CTkFrame(item_row, fg_color= "transparent")
+            info_frame.pack(side="right", padx=10, pady=10)
+
+            top_frame = ctk.CTkFrame(info_frame, fg_color="transparent")
+            top_frame.pack(side = "top", anchor="n")
+            bottom_frame = ctk.CTkFrame(info_frame, fg_color="transparent")
+            bottom_frame.pack(side="bottom", anchor="s")
+
+            stock_label = ctk.CTkLabel(top_frame, text= stock_info, text_color=status_colours[status])
+            stock_label.pack()
+            qty_cost_label = ctk.CTkLabel(bottom_frame, text=price_info)
+            qty_cost_label.pack()
 
     def open_add_popup(self):
         AddItemModal(self)
