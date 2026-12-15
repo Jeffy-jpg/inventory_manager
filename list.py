@@ -127,7 +127,7 @@ class ShoppingListPanel (ctk.CTkFrame):
 
 
             total_cost = qty * price
-            stock_info = f"Current Stock:{qty} || Status: {status}" 
+            stock_info = f"Current Stock: {qty} || Status: " 
             price_info = f"Unit Price: {price} || Total Cost: {total_cost}"
 
 
@@ -137,17 +137,25 @@ class ShoppingListPanel (ctk.CTkFrame):
                                      command=lambda  it=item: self.open_edit_popup(it))
             edit_btn.pack(side="right", padx=(10), pady=10)
 
+            #Frame for the info labels
             info_frame = ctk.CTkFrame(item_row, fg_color= "transparent")
             info_frame.pack(side="right", padx=10, pady=10)
 
+            #Frame to seperate the info labels top and bottom
             top_frame = ctk.CTkFrame(info_frame, fg_color="transparent")
-            top_frame.pack(side = "top", anchor="n")
+            top_frame.pack(side = "top", anchor="w", fill = "x")
             bottom_frame = ctk.CTkFrame(info_frame, fg_color="transparent")
-            bottom_frame.pack(side="bottom", anchor="s")
+            bottom_frame.pack(side="bottom", anchor="w", fill = "x")
 
-            stock_label = ctk.CTkLabel(top_frame, text= stock_info, text_color=status_colours[status])
-            stock_label.pack()
-            qty_cost_label = ctk.CTkLabel(bottom_frame, text=price_info)
+            #labels with the information
+            stock_label = ctk.CTkLabel(top_frame, text= stock_info,
+                                        justify = "left", font=("Segoe UI", 15))
+            stock_label.pack(side="left")
+            stock_label2 = ctk.CTkLabel(top_frame, text=status, text_color=status_colours[status],
+                                          justify = "left", font=("Segoe UI", 15, "bold"))
+            stock_label2.pack(side="left")
+            qty_cost_label = ctk.CTkLabel(bottom_frame, text=price_info,
+                                           justify = "left", font=("Segoe UI", 15))
             qty_cost_label.pack()
 
     def open_add_popup(self):
