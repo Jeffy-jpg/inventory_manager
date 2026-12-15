@@ -4,7 +4,8 @@ import inventory_db
 
 class CategorySidebar(ctk.CTkFrame):
     def __init__(self, master):
-        super().__init__(master, width=250, corner_radius=8, fg_color= "#1e1e1e")
+        super().__init__(master, width=250, corner_radius=8,
+                          fg_color= "#1e1e1e", bg_color="#090D16")
         self.pack_propagate(False)
 
 
