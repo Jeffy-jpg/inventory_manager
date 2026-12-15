@@ -131,9 +131,9 @@ class ShoppingListPanel (ctk.CTkFrame):
             price_info = f"Unit Price: {price} || Total Cost: {total_cost}"
 
 
-            edit_btn = ctk.CTkButton(item_row, text ="✎", width=28, height=28,
+            edit_btn = ctk.CTkButton(item_row, text ="✎", width=40, height=40, corner_radius= 10,
                                      fg_color="#3B82F6", hover_color="#2563EB",
-                                     font=("Segoe UI", 12),
+                                     font=("Segoe UI", 20),
                                      command=lambda  it=item: self.open_edit_popup(it))
             edit_btn.pack(side="right", padx=(10), pady=10)
 
