@@ -1,5 +1,11 @@
+import io
+import xml.etree.ElementTree as ET
 from datetime import date
-from html import escape
+
+from docx import Document
+from docx.shared import RGBColor
+from openpyxl import Workbook
+from openpyxl.styles import Font
 
 
 def stock_status(item):
@@ -72,61 +78,85 @@ def _title(mode):
     return "Shopping List" if mode == "shopping" else "Inventory"
 
 
-def render_text(rows, mode="shopping"):
-    lines = [f"{_title(mode)} - {date.today().isoformat()}", ""]
+BLACK = RGBColor(0, 0, 0)
+
+def render_docx(rows, mode="shopping"):
+    doc = Document()
+    for style_name in ("Normal", "Heading 1", "Heading 2"):   
+        doc.styles[style_name].font.color.rgb = BLACK
+    doc.add_heading(_title(mode), level=1)
+    doc.add_paragraph(date.today().isoformat())
+    if not rows:
+        doc.add_paragraph("Nothing to show.")
     for category, group in _group(rows).items():
-        lines.append(category.upper())
+        doc.add_heading(category, level=2)
         for r in group:
-            prefix = "[ ] " if mode == "shopping" else "- "
-            lines.append(f"  {prefix}{row_label(r, mode)}")
-        lines.append("")
-    return "\n".join(lines)
+            bullet = "\u2610  " if mode == "shopping" else "\u2022  "   
+            doc.add_paragraph(bullet + row_label(r, mode))
+
+    buf = io.BytesIO()
+    doc.save(buf)
+    return buf.getvalue()
 
 
-def render_html(rows, mode="shopping"):
-    title = _title(mode)
-    sections = []
+XLSX_COLUMNS = ["Category", "Item", "Quantity", "Price", "Status"]
+XLSX_WIDTHS = [18, 34, 11, 10, 16]
+
+
+def render_xlsx(rows, mode="shopping"):
+    wb = Workbook()
+    ws = wb.active
+    ws.title = _title(mode)
+
+    ws.append(XLSX_COLUMNS)
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color="000000")
+
+    for r in sort_rows(rows):
+        ws.append([
+            r["category"],
+            r["name"],
+            int(r["quantity"]),
+            None if r.get("extra") else float(r["price"]),
+            r["status"],
+        ])
+        ws.cell(row=ws.max_row, column=4).number_format = "0.00"
+
+    for i, width in enumerate(XLSX_WIDTHS):
+        ws.column_dimensions["ABCDE"[i]].width = width
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def render_xml(rows, mode="shopping"):
+    root = ET.Element("shopping_list" if mode == "shopping" else "inventory",
+                      date=date.today().isoformat(), count=str(len(rows)))
     for category, group in _group(rows).items():
-        li = []
+        cat_el = ET.SubElement(root, "category", name=category)
         for r in group:
-            text = escape(row_label(r, mode))
-            if mode == "shopping":
-                li.append(f'<li><label><input type="checkbox"> <span>{text}</span></label></li>')
+            item = ET.SubElement(cat_el, "item")
+            ET.SubElement(item, "name").text = r["name"]
+            ET.SubElement(item, "quantity").text = str(r["quantity"])
+            if r.get("extra"):
+                ET.SubElement(item, "added_manually").text = "true"
             else:
-                li.append(f"<li>{text}</li>")
-        sections.append(f"<h2>{escape(category)}</h2>\n<ul>\n" + "\n".join(li) + "\n</ul>")
-
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title>
-<style>
-  body {{ font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 16px; color: #000; background: #fff; }}
-  h1 {{ font-size: 1.4em; }}
-  h2 {{ font-size: 1.1em; border-bottom: 1px solid #000; margin-top: 1.5em; }}
-  ul {{ list-style: none; padding: 0; }}
-  li {{ padding: 10px 0; font-size: 1.15em; }}
-  input {{ width: 1.4em; height: 1.4em; vertical-align: middle; margin-right: 8px; }}
-  input:checked + span {{ text-decoration: line-through; color: #666; }}
-</style>
-</head>
-<body>
-<h1>{title}</h1>
-<p>{date.today().isoformat()}</p>
-{chr(10).join(sections) if sections else "<p>Nothing to show.</p>"}
-</body>
-</html>
-"""
+                ET.SubElement(item, "price").text = f'{float(r["price"]):.2f}'
+                ET.SubElement(item, "low_stock_limit").text = str(r.get("low_stock") or 0)
+                ET.SubElement(item, "status").text = r["status"]
+                ET.SubElement(item, "added_manually").text = "false"
+    ET.indent(root)
+    return ET.tostring(root, encoding="unicode", xml_declaration=False).join(
+        ['<?xml version="1.0" encoding="UTF-8"?>\n', "\n"])
 
 
-def to_text(items, mode="shopping"):
-    return render_text(select_items(items, mode), mode)
-
-
-def to_html(items, mode="shopping"):
-    return render_html(select_items(items, mode), mode)
+def save_bytes(path, data):
+    with open(path, "wb") as f:
+        f.write(data)
+    return path
 
 
 def save(path, content):

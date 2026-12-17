@@ -4,8 +4,7 @@ import inventory_db
 
 class CategorySidebar(ctk.CTkFrame):
     def __init__(self, master):
-        super().__init__(master, width=250, corner_radius=8,
-                          fg_color= "#1e1e1e", bg_color="#090D16")
+        super().__init__(master, width=250, corner_radius=0, fg_color= "transparent")
         self.pack_propagate(False)
 
 
@@ -41,7 +40,6 @@ class CategorySidebar(ctk.CTkFrame):
 
         self.del_cat_button=ctk.CTkButton(self.controls_frame, text = "Delete Selected Category",
                                           fg_color="#EF4444", hover_color="#DC2626",
-                                          font=("Segoe UI", 15, "bold"),
                                           command=self.delete_current_category)
         self.del_cat_button.pack(fill="x", pady=(5,10))
     
@@ -63,7 +61,7 @@ class CategorySidebar(ctk.CTkFrame):
                 hover_col = "#334155"
 
             new_btn = ctk.CTkButton(self.buttons_container, text=category_name,
-                                    font=("Segoe UI", 15),
+                                    font=("Segoe UI", 13),
                                     fg_color=fg_col,
                                     hover_color= hover_col,
                                     command=lambda name = category_name: self.category_clicked(name))

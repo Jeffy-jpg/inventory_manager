@@ -9,7 +9,7 @@ def clamp_quantity(value) -> int:
     try:
         return max(0, int(str(value).strip()))
     except (TypeError, ValueError):
-        return 0
+        return None
 
 
 STATUS_COLORS = {
@@ -26,9 +26,8 @@ class quick_update_panel(ctk.CTkFrame):
 
         self.current_category = "All Categories"
         self.rows = {}  
-
         header = ctk.CTkFrame(self, fg_color="transparent")
-        header.pack(fill="x", pady=15, padx=20)
+        header.pack(fill="x", pady=(15, 5), padx=20)
 
         self.title_label = ctk.CTkLabel(header, text="Quick Update",
                                         font=("Segoe UI", 18, "bold"))
@@ -36,15 +35,23 @@ class quick_update_panel(ctk.CTkFrame):
 
         self.search_var = ctk.StringVar()
         self.search_var.trace_add("write", lambda *_: self.refresh())
-        self.search_entry = ctk.CTkEntry(header, width=200, placeholder_text="Search Items")
-                                         #textvariable=self.search_var)
+        self.search_entry = ctk.CTkEntry(header, width=200, placeholder_text="Search items",
+                                         textvariable=self.search_var)
         self.search_entry.pack(side="right")
-        self.search_entry.bind("<KeyRelease>", lambda*_: self.refresh()) #TODO
+
+        # same two views as the Export tab
+        options = ctk.CTkFrame(self, fg_color="transparent")
+        options.pack(fill="x", padx=20, pady=(0, 10))
+        self.mode = ctk.StringVar(value="shopping")
+        ctk.CTkRadioButton(options, text="Low / out of stock",
+                           variable=self.mode, value="shopping",
+                           command=self.refresh).pack(side="left", padx=(0, 15))
+        ctk.CTkRadioButton(options, text="Full inventory",
+                           variable=self.mode, value="inventory",
+                           command=self.refresh).pack(side="left")
 
         self.scroll_frame = ctk.CTkScrollableFrame(self, fg_color="transparent")
         self.scroll_frame.pack(fill="both", expand=True, padx=15, pady=(0, 10))
-
-        self.refresh()
 
     def filter_by_category(self, category_name: str):
         self.current_category = category_name
@@ -56,7 +63,9 @@ class quick_update_panel(ctk.CTkFrame):
             items = inventory_db.get_all_items()
         else:
             items = inventory_db.get_items_by_category(name.capitalize())
-        query = self.search_entry.get().strip().lower()
+        if self.mode.get() == "shopping":
+            items = [i for i in items if get_stock_status(i) != "In Stock"]
+        query = self.search_var.get().strip().lower()
         if query:
             items = [i for i in items if query in i["name"].lower()]
         return items
@@ -71,8 +80,16 @@ class quick_update_panel(ctk.CTkFrame):
             text="Quick Update - All Categories" if showing_all
             else f"Quick Update - {str(self.current_category).capitalize()}")
 
-        for item in self._load_items():
+        items = self._load_items()
+        for item in items:
             self._build_row(item, showing_all)
+
+        if not items:
+            msg = ("Nothing is low or out of stock." if self.mode.get() == "shopping"
+                   else "No items found.")
+            label = ctk.CTkLabel(self.scroll_frame, text=msg, font=("Segoe UI", 13, "italic"))
+            label.pack(pady=20)
+            self.rows["__empty__"] = {"frame": label}
 
     def _build_row(self, item, show_category):
         frame = ctk.CTkFrame(self.scroll_frame, fg_color="#4a4a4a")
