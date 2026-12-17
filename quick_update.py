@@ -6,7 +6,6 @@ from list import get_stock_status, notify_stock_changes
 
 
 def clamp_quantity(value) -> int:
-    """Stock can't go below zero. Bad input becomes None (caller ignores it)."""
     try:
         return max(0, int(str(value).strip()))
     except (TypeError, ValueError):
@@ -26,10 +25,9 @@ class quick_update_panel(ctk.CTkFrame):
         self.pack_propagate(False)
 
         self.current_category = "All Categories"
-        self.rows = {}  # item id -> dict of widgets
-
+        self.rows = {}  
         header = ctk.CTkFrame(self, fg_color="transparent")
-        header.pack(fill="x", pady=15, padx=20)
+        header.pack(fill="x", pady=(15, 5), padx=20)
 
         self.title_label = ctk.CTkLabel(header, text="Quick Update",
                                         font=("Segoe UI", 18, "bold"))
@@ -41,10 +39,20 @@ class quick_update_panel(ctk.CTkFrame):
                                          textvariable=self.search_var)
         self.search_entry.pack(side="right")
 
+        # same two views as the Export tab
+        options = ctk.CTkFrame(self, fg_color="transparent")
+        options.pack(fill="x", padx=20, pady=(0, 10))
+        self.mode = ctk.StringVar(value="shopping")
+        ctk.CTkRadioButton(options, text="Low / out of stock",
+                           variable=self.mode, value="shopping",
+                           command=self.refresh).pack(side="left", padx=(0, 15))
+        ctk.CTkRadioButton(options, text="Full inventory",
+                           variable=self.mode, value="inventory",
+                           command=self.refresh).pack(side="left")
+
         self.scroll_frame = ctk.CTkScrollableFrame(self, fg_color="transparent")
         self.scroll_frame.pack(fill="both", expand=True, padx=15, pady=(0, 10))
 
-    # called by main.py when the sidebar selection changes or this tab opens
     def filter_by_category(self, category_name: str):
         self.current_category = category_name
         self.refresh()
@@ -55,6 +63,8 @@ class quick_update_panel(ctk.CTkFrame):
             items = inventory_db.get_all_items()
         else:
             items = inventory_db.get_items_by_category(name.capitalize())
+        if self.mode.get() == "shopping":
+            items = [i for i in items if get_stock_status(i) != "In Stock"]
         query = self.search_var.get().strip().lower()
         if query:
             items = [i for i in items if query in i["name"].lower()]
@@ -70,8 +80,16 @@ class quick_update_panel(ctk.CTkFrame):
             text="Quick Update - All Categories" if showing_all
             else f"Quick Update - {str(self.current_category).capitalize()}")
 
-        for item in self._load_items():
+        items = self._load_items()
+        for item in items:
             self._build_row(item, showing_all)
+
+        if not items:
+            msg = ("Nothing is low or out of stock." if self.mode.get() == "shopping"
+                   else "No items found.")
+            label = ctk.CTkLabel(self.scroll_frame, text=msg, font=("Segoe UI", 13, "italic"))
+            label.pack(pady=20)
+            self.rows["__empty__"] = {"frame": label}
 
     def _build_row(self, item, show_category):
         frame = ctk.CTkFrame(self.scroll_frame, fg_color="#4a4a4a")
@@ -81,7 +99,6 @@ class quick_update_panel(ctk.CTkFrame):
         ctk.CTkLabel(frame, text=name, font=("Segoe UI", 15, "bold")).pack(
             side="left", padx=10, pady=10)
 
-        # controls on the right, packed right-to-left
         set_btn = ctk.CTkButton(frame, text="Set", width=45,
                                 fg_color="#3B82F6", hover_color="#2563EB",
                                 command=lambda i=item["id"]: self._set_from_entry(i))
@@ -121,7 +138,6 @@ class quick_update_panel(ctk.CTkFrame):
         widgets["qty"].configure(text=str(item["quantity"]))
         widgets["status"].configure(text=status, text_color=STATUS_COLORS[status])
 
-    # ---- actions ----
 
     def _change(self, item_id, delta):
         item = inventory_db.get_item_by_id(item_id)
@@ -150,8 +166,8 @@ class quick_update_panel(ctk.CTkFrame):
         inventory_db.update_item(
             item["id"],
             item["name"],
-            item["quantity"],   # old quantity
-            new_qty,            # new quantity
+            item["quantity"],   
+            new_qty,            
             item["price"],
             item.get("low_stock", 0),
         )
