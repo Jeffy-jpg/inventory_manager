@@ -10,7 +10,7 @@ from inventory_history import (
 
 class discrepancies_panel(ctk.CTkFrame):
     def __init__(self, master):
-        super().__init__(master, corner_radius=10, fg_color="#1e1e1e")
+        super().__init__(master, corner_radius=10, fg_color="#1e1e1e", width = 690, height=400)
         self.pack_propagate(False)
 
         self.discrepancies: list[dict] = []
