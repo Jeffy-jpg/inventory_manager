@@ -39,11 +39,9 @@ class ExportPanel(ctk.CTkFrame):
                       font=("Segoe UI", 12, "bold"),
                       command=self.open_add_popup).pack(side="right", padx=10)
 
-        self.search_var = ctk.StringVar()
-        self.search_var.trace_add("write", lambda *_: self.refresh())
-        self.search_entry = ctk.CTkEntry(header, width=200, placeholder_text="Search items",
-                                         textvariable=self.search_var)
+        self.search_entry = ctk.CTkEntry(header, width= 200, placeholder_text="Seach Items")
         self.search_entry.pack(side="right")
+        self.search_entry.bind("<KeyRelease>", lambda*_: self.refresh())
 
         options = ctk.CTkFrame(self, fg_color="transparent")
         options.pack(fill="x", padx=20, pady=(0, 5))
@@ -114,7 +112,7 @@ class ExportPanel(ctk.CTkFrame):
 
     def _visible_rows(self):
         rows = self._all_rows()
-        query = self.search_var.get().strip().lower()
+        query = self.search_entry.get().strip().lower()
         if query:
             rows = [r for r in rows if query in r["name"].lower()]
         return rows
@@ -176,7 +174,7 @@ class ExportPanel(ctk.CTkFrame):
         if not rows:
             empty = ctk.CTkLabel(
                 self.scroll_frame, font=("Segoe UI", 13, "italic"),
-                text="No items match your search." if self.search_var.get().strip()
+                text="No items match your search." if self.search_entry.get().strip()
                 else "Nothing to export here.")
             empty.pack(pady=20)
             self.row_frames.append(empty)
@@ -192,7 +190,7 @@ class ExportPanel(ctk.CTkFrame):
             self.summary.configure(text=f"Could not read inventory: {e}")
             return
         text = f"{count} of {total} items ticked for export"
-        if self.search_var.get().strip():
+        if self.search_entry.get().strip():
             text += f" ({shown} shown by search)"
         self.summary.configure(text=text)
 

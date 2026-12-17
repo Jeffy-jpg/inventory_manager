@@ -80,9 +80,6 @@ class discrepancies_panel(ctk.CTkFrame):
                 fg_color=('white', 'gray22'),
             )
             card.pack(fill='x', padx=6,pady=6)
-            card.grid_columnconfigure(0, weight=2)
-            card.grid_columnconfigure(1, weight=2)
-            card.grid_columnconfigure(2, weight=0)
 
             name_txt = item.get('name') or f'Item {item.get("item_key")}'
             category_txt = item.get('category') or 'Uncategorized'
@@ -96,8 +93,9 @@ class discrepancies_panel(ctk.CTkFrame):
                 f'History: {his_qty_txt}'
             )
 
-            info_box = ctk.CTkFrame(card, fg_color='transparent')
-            info_box.grid(row=0, column=0, sticky='w', padx=14,pady=10)
+            info_box = ctk.CTkFrame(card, fg_color='transparent', width= 200, height= 45)
+            info_box.pack_propagate(False)
+            info_box.pack(side = "left", fill = "x", padx=14, pady=10,)
             ctk.CTkLabel(
                 info_box,
                 text=name_txt,
@@ -114,7 +112,7 @@ class discrepancies_panel(ctk.CTkFrame):
             ).pack(anchor='w')
 
             status_box = ctk.CTkFrame(card, fg_color='transparent')
-            status_box.grid(row=0, column=1, sticky='w', padx=14, pady=10)
+            status_box.pack(side = "left", fill = "x",  expand=True, padx=14, pady=10)
 
             ctk.CTkLabel(
                 status_box,
@@ -137,7 +135,7 @@ class discrepancies_panel(ctk.CTkFrame):
                 width=96,
                 height=30,
                 command=lambda disc=item: self.on_resolve_click(disc),
-            ).grid(row=0, column=2, sticky='e', padx=14, pady=10)
+            ).pack(side = "right", fill ="x", padx=14, pady=10)
 
     def on_resolve_click(self, discrepancy: dict):
         ResolveDiscrepancyDialog(
@@ -168,18 +166,69 @@ class ResolveDiscrepancyDialog(ctk.CTkToplevel):
         hist_qty = discrepancy.get('history_qty')
 
         ctk.CTkLabel(self, text=name, font=('Segoe UI', 15, 'bold')).pack(pady=(14,2))
-        description_frame = ctk.CTkFrame(self, fg_color="transparent")
-        description_frame.pack(fill="both", expand="false", padx=10, pady=10)
+
+        description_frame = ctk.CTkFrame(self, fg_color=('gray92', 'gray17'), border_width=1, 
+                                         border_color="#2E3440", corner_radius= 12, height= 0)
+        description_frame.pack(fill="x", padx=10, pady=16)
+
+        description_frame.grid_columnconfigure(0, weight = 1)
+        description_frame.grid_columnconfigure(1, weight= 0)
+        description_frame.grid_columnconfigure(2, weight= 1)
+
+        
+        discrepancy_reason = ctk.CTkLabel(description_frame, text=reason, font=('Segoe UI', 13, "bold"),
+                text_color=('#ffffff', '#ffffff'))
+        discrepancy_reason.grid(row= 0, column = 0,  columnspan= 3, pady=10, padx= 10)
+
+        if reason == 'quantity mismatch':           
+            discrepancy_reason.configure(text = "The Quantity of These Items Don't Match")
+        elif reason == 'missing from history table':
+            discrepancy_reason.configure(text = "This Entry Does Not Exist in History")
+        elif reason == 'missing from inventory table':
+            discrepancy_reason.configure(text = "This Entry Does Not Exist in Inventory")
+        elif reason == 'deleted in history but still in inventory':
+            discrepancy_reason.configure(text = "This Item Has Been Flagged as Deleted")
+        elif reason == 'duplicate inventory name':
+            discrepancy_reason.configure(text = "This Items has a Duplicate Entry")
+
+        divider1 = ctk.CTkFrame(description_frame, height=2, width= 0, fg_color="#2E3440", corner_radius=0)
+        divider1.grid(row = 1, column = 0, columnspan = 3, sticky = "ew", padx = 2)
+
+
+        #INVENTORY SIDE OF THE TABLE
         ctk.CTkLabel(
             description_frame,
-            text=(
-                f'{reason}\n'
-                f'Inventory Figure: {inv_qty if inv_qty is not None else "Null"} | '
-                f'History Figure: {hist_qty if hist_qty is not None else "Null"}'
-            ),
-            font=('Segoe UI', 12),
-            text_color=('#ffffff', '#ffffff'),
-        ).pack(pady=(0,10))
+            text="Inventory Figure:",
+            font=('Segoe UI', 13),
+            text_color="#9CA3AF",
+        ).grid(row = 2, column = 0, pady = (14,2))
+
+        #label for the figure
+        ctk.CTkLabel(
+            description_frame,
+            text = f"{inv_qty if inv_qty is not None else '-'}",
+            font = ('Segoe UI', 18, "bold"),
+            text_color="#ffffff",
+        ).grid(row = 3, column = 0, pady = (0, 14))
+
+        divider2 = ctk.CTkFrame(description_frame, width=2, height= 0, fg_color="#2E3440", corner_radius=0)
+        divider2.grid(row = 2, column = 1, rowspan = 2, sticky = "ns", pady = (0, 2))
+
+
+        ctk.CTkLabel(
+            description_frame,
+            text= "History Figure:",
+            font=('Segoe UI', 13),
+            text_color="#9CA3AF",
+        ).grid(row = 2, column = 2, pady = (14, 2))
+
+        ctk.CTkLabel(
+            description_frame,
+            font=('Segoe UI', 18, "bold"),
+            text=f"{hist_qty if hist_qty is not None else '-'}",
+            text_color="#9CA3AF"
+        ).grid(row=3, column = 2, pady=(0,14))
+
 
         #price input for inventory restore
         if is_restore_case:
@@ -190,7 +239,7 @@ class ResolveDiscrepancyDialog(ctk.CTkToplevel):
                 price_row,
                 text ='Price (for Restore):',
                 font=('Segoe UI', 12, 'bold'),
-            ).pack(side='top', padx=(0,10))
+            ).pack(side='top', padx=(0,10), fill = "x")
 
             self.price_entry = ctk.CTkEntry(
                 price_row,
@@ -198,7 +247,7 @@ class ResolveDiscrepancyDialog(ctk.CTkToplevel):
                 width=140,
             )
             self.price_entry.insert(0,'0.00')
-            self.price_entry.pack(side='bottom')
+            self.price_entry.pack(side='bottom', fill = "x", padx =10)
 
         self.error_lbl = ctk.CTkLabel(
             self,
@@ -215,7 +264,7 @@ class ResolveDiscrepancyDialog(ctk.CTkToplevel):
             text=opt_a_text,
             height=34,
             command=lambda: self.apply('to_history'),
-        ).pack(padx=24, pady=(0,8))
+        ).pack(padx=10, pady=(0,8), fill = "x")
 
         ctk.CTkButton(
             self,
@@ -224,7 +273,7 @@ class ResolveDiscrepancyDialog(ctk.CTkToplevel):
             fg_color=('#374151','#3f3f46'),
             hover_color=('#4b5563', '#52525b'),
             command=lambda: self.apply('to_inventory'),
-        ).pack(padx=24, pady=(0,10))
+        ).pack(padx=10, pady=(0,10), fill = "x")
 
         ctk.CTkButton(
             self, text='Cancel',
@@ -232,7 +281,7 @@ class ResolveDiscrepancyDialog(ctk.CTkToplevel):
             fg_color='transparent',
             border_width=1,
             command=self.destroy,
-        ).pack(pady=(0,8))
+        ).pack(padx = 10, pady=(0,8), fill = "x")
 
     def labels_for_reason(self, reason:str) -> tuple[str, str]:
         if reason == 'quantity mismatch':
@@ -244,7 +293,7 @@ class ResolveDiscrepancyDialog(ctk.CTkToplevel):
         if reason == 'deleted in history but still in inventory':
             return('Log Restore entry in History', 'Delete Item from Inventory')
         if reason == 'duplicate inventory name':
-            return('Log Reconciliation Note(No Delete)', 'Delete This Duplicate Row')
+            return('Accept Duplicated Item', 'Delete Duplicate Item')
         return ('Reconcile in History', 'Adjust Inventory')
 
     def parse_price(self) -> float | None:

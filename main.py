@@ -42,7 +42,8 @@ class App(ctk.CTk):
 
         #side_bar Frame
         self.sidebar_frame = CategorySidebar(self)
-        self.sidebar_frame.grid(column =0, rowspan=2, sticky ="nsew", padx=(20,0), pady=20)
+        self.sidebar_frame.grid(row=0, column=0, rowspan = 2,
+                                 sticky = "nsew", padx=(20,0), pady = 20)
 
         #navigation bar
         self.nav_bar = ctk.CTkFrame(self, fg_color="#1e1e1e", corner_radius=8, bg_color="#090D16")
@@ -130,7 +131,6 @@ class App(ctk.CTk):
             self.home_btn.configure(fg_color ="#475569", hover_color = "#334155")
 
         self.showing_main = target
-        self.change_category(self.sidebar_frame.selected_category)
         self.change_category(self.sidebar_frame.selected_category)
 
 #shows passes the current category selection to the releveant frame
