@@ -3,7 +3,13 @@ from tkinter import filedialog
 
 import inventory_db
 from export_functions import (select_items, make_extra, row_label,
-                            render_html, render_text, save)
+                            render_docx, render_xlsx, render_xml, save, save_bytes)
+
+EXPORT_TYPES = {
+    "docx": (".docx", "Word document"),
+    "xlsx": (".xlsx", "Excel workbook"),
+    "xml": (".xml", "XML file"),
+}
 
 STATUS_COLORS = {
     "In Stock": "#10B981",
@@ -22,6 +28,7 @@ class ExportPanel(ctk.CTkFrame):
         self.row_frames = []
         self._next_extra_id = 1
 
+        # ---- header ----
         header = ctk.CTkFrame(self, fg_color="transparent")
         header.pack(fill="x", pady=(15, 5), padx=20)
         self.title_label = ctk.CTkLabel(header, text="Export List",
@@ -32,11 +39,17 @@ class ExportPanel(ctk.CTkFrame):
                       font=("Segoe UI", 12, "bold"),
                       command=self.open_add_popup).pack(side="right", padx=10)
 
+        self.search_var = ctk.StringVar()
+        self.search_var.trace_add("write", lambda *_: self.refresh())
+        self.search_entry = ctk.CTkEntry(header, width=200, placeholder_text="Search items",
+                                         textvariable=self.search_var)
+        self.search_entry.pack(side="right")
+
         options = ctk.CTkFrame(self, fg_color="transparent")
         options.pack(fill="x", padx=20, pady=(0, 5))
 
         self.mode = ctk.StringVar(value="shopping")
-        ctk.CTkRadioButton(options, text="Low or out of stock",
+        ctk.CTkRadioButton(options, text="Shopping list (low or out of stock)",
                            variable=self.mode, value="shopping",
                            command=self.refresh).pack(side="left", padx=(0, 15))
         ctk.CTkRadioButton(options, text="Full inventory",
@@ -51,11 +64,14 @@ class ExportPanel(ctk.CTkFrame):
 
         btn_style = dict(font=("arial", 15, "bold"), corner_radius=8,
                          fg_color="#3B82F6", hover_color="#2563EB")
-        ctk.CTkButton(bottom, text="Export as phone page (.html)",
-                      command=lambda: self._export("html"), **btn_style).pack(
+        ctk.CTkButton(bottom, text="Export as Word (.docx)",
+                      command=lambda: self._export("docx"), **btn_style).pack(
             side="left", padx=(0, 10), ipadx=10, ipady=5)
-        ctk.CTkButton(bottom, text="Export as text (.txt)",
-                      command=lambda: self._export("txt"), **btn_style).pack(
+        ctk.CTkButton(bottom, text="Export as Excel (.xlsx)",
+                      command=lambda: self._export("xlsx"), **btn_style).pack(
+            side="left", padx=(0, 10), ipadx=10, ipady=5)
+        ctk.CTkButton(bottom, text="Export as XML (.xml)",
+                      command=lambda: self._export("xml"), **btn_style).pack(
             side="left", ipadx=10, ipady=5)
         self.status = ctk.CTkLabel(bottom, text="", font=("Segoe UI", 12))
         self.status.pack(side="left", padx=15)
@@ -96,6 +112,13 @@ class ExportPanel(ctk.CTkFrame):
                       if r["category"].lower() == str(self.current_category).lower()]
         return self._base_rows() + extras
 
+    def _visible_rows(self):
+        rows = self._all_rows()
+        query = self.search_var.get().strip().lower()
+        if query:
+            rows = [r for r in rows if query in r["name"].lower()]
+        return rows
+
     def _ticked_rows(self):
         rows = self._all_rows()
         return [r for r in rows if self.selected.get(self._key(r)) is None
@@ -108,18 +131,18 @@ class ExportPanel(ctk.CTkFrame):
         self.row_frames.clear()
 
         try:
-            rows = self._all_rows()
+            rows = self._visible_rows()
+            live_keys = {self._key(r) for r in
+                         select_items(inventory_db.get_all_items(), self.mode.get())} | \
+                        {self._key(r) for r in self.extras}
         except Exception as e:
             self.summary.configure(text=f"Could not read inventory: {e}")
             return
 
-
-        live_keys = {self._key(r) for r in
-                     select_items(inventory_db.get_all_items(), self.mode.get())} | \
-                    {self._key(r) for r in self.extras}
         self.title_label.configure(
             text="Export List" if self._is_all()
             else f"Export List - {str(self.current_category).capitalize()}")
+
         for stale in [k for k in self.selected if k not in live_keys]:
             del self.selected[stale]
 
@@ -150,16 +173,28 @@ class ExportPanel(ctk.CTkFrame):
                          text_color=STATUS_COLORS.get(row["status"], "white")).pack(
                 side="right", padx=10, pady=10)
 
+        if not rows:
+            empty = ctk.CTkLabel(
+                self.scroll_frame, font=("Segoe UI", 13, "italic"),
+                text="No items match your search." if self.search_var.get().strip()
+                else "Nothing to export here.")
+            empty.pack(pady=20)
+            self.row_frames.append(empty)
+
         self._update_summary()
 
     def _update_summary(self):
         try:
             count = len(self._ticked_rows())
             total = len(self._all_rows())
+            shown = len(self._visible_rows())
         except Exception as e:
             self.summary.configure(text=f"Could not read inventory: {e}")
             return
-        self.summary.configure(text=f"{count} of {total} items ticked for export")
+        text = f"{count} of {total} items ticked for export"
+        if self.search_var.get().strip():
+            text += f" ({shown} shown by search)"
+        self.summary.configure(text=text)
 
 
     def open_add_popup(self):
@@ -190,18 +225,27 @@ class ExportPanel(ctk.CTkFrame):
             return
 
         mode = self.mode.get()
-        ext = ".html" if kind == "html" else ".txt"
+        ext, type_name = EXPORT_TYPES[kind]
         default = "shopping_list" if mode == "shopping" else "inventory"
         path = filedialog.asksaveasfilename(
             defaultextension=ext,
             initialfile=f"{default}{ext}",
-            filetypes=[("HTML page" if kind == "html" else "Text file", f"*{ext}")],
+            filetypes=[(type_name, f"*{ext}")],
         )
         if not path:
             return
 
-        content = render_html(rows, mode) if kind == "html" else render_text(rows, mode)
-        save(path, content)
+        try:
+            if kind == "docx":
+                save_bytes(path, render_docx(rows, mode))
+            elif kind == "xlsx":
+                save_bytes(path, render_xlsx(rows, mode))
+            else:
+                save(path, render_xml(rows, mode))
+        except OSError as e:
+            # e.g. the file is open in Word, or the folder isn't writable
+            self.status.configure(text=f"Could not save: {e.strerror or e}")
+            return
         self.status.configure(text=f"Saved {len(rows)} items")
 
 
