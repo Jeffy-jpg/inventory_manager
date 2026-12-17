@@ -1,4 +1,4 @@
-# shopping_list
+# inventory manager
 dependancies: 
 pip install customtkinter 
 pip install python-docx
