@@ -107,7 +107,7 @@ def find_item_by_name(name, exclude_id=None):
         conn.row_factory = sqlite3.Row
         if exclude_id is not None:
             rows = conn.execute(
-                "SELECT * FORM  inventory WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) and id !=?",
+                "SELECT * FROM  inventory WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) and id !=?",
                 (name, exclude_id)
             ).fetchall()
 

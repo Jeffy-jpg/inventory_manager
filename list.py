@@ -363,10 +363,12 @@ class EditItemModal(ctk.CTkToplevel):
         if not name:
             return
 
-        existing = inventory_db.find_item_by_name(name)
+        existing = inventory_db.find_item_by_name(name, exclude_id=self.item_dict["id"])
+        item_real_cat = (self.item_dict.get("category") or "").strip().lower()
+        
         other_cats = sorted({
             item["category"] for item in existing
-            if item ["category"].lower() != self.parent_panel.current_category.lower()
+            if item ["category"].lower() != item_real_cat
         })
 
         if other_cats:
