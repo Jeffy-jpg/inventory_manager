@@ -1,7 +1,7 @@
 import customtkinter as ctk
 from PIL import Image as PILImage
 from sidebar import CategorySidebar
-from list import ShoppingListPanel
+from list import MainListPanel
 from tkinter import *
 from history import HistoryPanel
 from export import ExportPanel
@@ -80,7 +80,7 @@ class App(ctk.CTk):
         self.history_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
 
         #item list frame
-        self.list_frame = ShoppingListPanel(self)
+        self.list_frame = MainListPanel(self)
         self.list_frame.grid(row =1, column = 2, rowspan=2, columnspan = 2, padx=20, pady=20, sticky ="nsew")
 
         self.history_frame = HistoryPanel(self)

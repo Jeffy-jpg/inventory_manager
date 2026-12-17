@@ -49,7 +49,7 @@ def notify_stock_changes(prev_status: str | None, item: dict):
             f"'{name}' is Low on Stock (Current Stock: {qty}, Low Stock Limit: {threshold}).",
         )
 
-class ShoppingListPanel (ctk.CTkFrame):
+class MainListPanel (ctk.CTkFrame):
     def __init__(self,master):
         super().__init__(master, width = 690, height= 400,
                           corner_radius=8, fg_color="#1e1e1e", bg_color="#090D16")
