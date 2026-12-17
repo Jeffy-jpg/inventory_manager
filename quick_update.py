@@ -5,7 +5,7 @@ import inventory_db
 from list import get_stock_status, notify_stock_changes
 
 
-def clamp_quantity(value) -> int:
+def clamp_quantity(value) -> int | None:
     try:
         return max(0, int(str(value).strip()))
     except (TypeError, ValueError):
