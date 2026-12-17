@@ -80,9 +80,6 @@ class discrepancies_panel(ctk.CTkFrame):
                 fg_color=('white', 'gray22'),
             )
             card.pack(fill='x', padx=6,pady=6)
-            card.grid_columnconfigure(0, weight=2)
-            card.grid_columnconfigure(1, weight=2)
-            card.grid_columnconfigure(2, weight=0)
 
             name_txt = item.get('name') or f'Item {item.get("item_key")}'
             category_txt = item.get('category') or 'Uncategorized'
@@ -96,8 +93,9 @@ class discrepancies_panel(ctk.CTkFrame):
                 f'History: {his_qty_txt}'
             )
 
-            info_box = ctk.CTkFrame(card, fg_color='transparent')
-            info_box.grid(row=0, column=0, sticky='w', padx=14,pady=10)
+            info_box = ctk.CTkFrame(card, fg_color='transparent', width= 200, height= 45)
+            info_box.pack_propagate(False)
+            info_box.pack(side = "left", fill = "x", padx=14, pady=10,)
             ctk.CTkLabel(
                 info_box,
                 text=name_txt,
@@ -114,7 +112,7 @@ class discrepancies_panel(ctk.CTkFrame):
             ).pack(anchor='w')
 
             status_box = ctk.CTkFrame(card, fg_color='transparent')
-            status_box.grid(row=0, column=1, sticky='w', padx=14, pady=10)
+            status_box.pack(side = "left", fill = "x",  expand=True, padx=14, pady=10)
 
             ctk.CTkLabel(
                 status_box,
@@ -137,7 +135,7 @@ class discrepancies_panel(ctk.CTkFrame):
                 width=96,
                 height=30,
                 command=lambda disc=item: self.on_resolve_click(disc),
-            ).grid(row=0, column=2, sticky='e', padx=14, pady=10)
+            ).pack(side = "right", fill ="x", padx=14, pady=10)
 
     def on_resolve_click(self, discrepancy: dict):
         ResolveDiscrepancyDialog(
@@ -295,7 +293,7 @@ class ResolveDiscrepancyDialog(ctk.CTkToplevel):
         if reason == 'deleted in history but still in inventory':
             return('Log Restore entry in History', 'Delete Item from Inventory')
         if reason == 'duplicate inventory name':
-            return('Log Reconciliation Note(No Delete)', 'Delete This Duplicate Row')
+            return('Accept Duplicated Item', 'Delete Duplicate Item')
         return ('Reconcile in History', 'Adjust Inventory')
 
     def parse_price(self) -> float | None:
