@@ -3,4 +3,5 @@ __pycache__/
 *.json
 pyvenv.cfg
 .vscode/
-*.db
+inventory.db
+disc_test.py
