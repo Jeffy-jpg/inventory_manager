@@ -33,11 +33,11 @@ class quick_update_panel(ctk.CTkFrame):
                                         font=("Segoe UI", 18, "bold"))
         self.title_label.pack(side="left")
 
-        self.search_var = ctk.StringVar()
-        self.search_var.trace_add("write", lambda *_: self.refresh())
-        self.search_entry = ctk.CTkEntry(header, width=200, placeholder_text="Search items",
-                                         textvariable=self.search_var)
+     
+
+        self.search_entry = ctk.CTkEntry(header, width=200, placeholder_text="Search items")
         self.search_entry.pack(side="right")
+        self.search_entry.bind("<KeyRelease>", lambda *_: self.refresh())
 
         # same two views as the Export tab
         options = ctk.CTkFrame(self, fg_color="transparent")
@@ -65,7 +65,7 @@ class quick_update_panel(ctk.CTkFrame):
             items = inventory_db.get_items_by_category(name.capitalize())
         if self.mode.get() == "shopping":
             items = [i for i in items if get_stock_status(i) != "In Stock"]
-        query = self.search_var.get().strip().lower()
+        query = self.search_entry.get().strip().lower()
         if query:
             items = [i for i in items if query in i["name"].lower()]
         return items
